@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Micro Facts Trainer</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,Helvetica,sans-serif;
+}
+
+body{
+
+    background:#121212;
+    color:white;
+
+    display:flex;
+    justify-content:center;
+
+    padding:40px;
+
+}
+
+.container{
+
+    width:100%;
+    max-width:700px;
+
+}
+
+h1{
+
+    text-align:center;
+    margin-bottom:25px;
+
+}
+
+.card{
+
+    background:#1d1d1d;
+
+    padding:20px;
+
+    border-radius:15px;
+
+    margin-bottom:20px;
+
+}
+
+.row{
+
+    display:flex;
+
+    gap:15px;
+
+    align-items:center;
+
+    margin-bottom:15px;
+
+}
+
+input[type=number]{
+
+    width:70px;
+
+    padding:8px;
+
+    font-size:18px;
+
+}
+
+.range-grid{
+
+    display:grid;
+
+    grid-template-columns:repeat(3,1fr);
+
+    gap:10px;
+
+    margin-top:15px;
+
+}
+
+button{
+
+    width:100%;
+
+    padding:15px;
+
+    border:none;
+
+    background:#00b894;
+
+    color:white;
+
+    font-size:20px;
+
+    border-radius:12px;
+
+    cursor:pointer;
+
+}
+
+button:hover{
+
+    background:#00a383;
+
+}
+
+.question{
+
+    text-align:center;
+
+    font-size:60px;
+
+    margin:40px 0;
+
+}
+
+.answer{
+
+    width:100%;
+
+    padding:18px;
+
+    font-size:35px;
+
+    text-align:center;
+
+}
+
+.stats{
+
+    margin-top:30px;
+
+    display:flex;
+
+    justify-content:space-between;
+
+    font-size:22px;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Micro Facts Trainer</h1>
+
+<div class="card">
+
+<div class="row">
+
+Multiplier
+
+<input id="minMultiplier" type="number" value="4">
+
+to
+
+<input id="maxMultiplier" type="number" value="9">
+
+</div>
+
+<div class="range-grid" id="ranges"></div>
+
+<button onclick="startGame()">
+
+Start Training
+
+</button>
+
+</div>
+
+<div class="question" id="question">
+
+Press Start
+
+</div>
+
+<input
+
+class="answer"
+
+id="answer"
+
+autocomplete="off"
+
+placeholder="Answer">
+
+<div class="stats">
+
+<div id="accuracy">
+
+Accuracy 0%
+
+</div>
+
+<div id="streak">
+
+Streak 0
+
+</div>
+
+<div id="time">
+
+0.00 s
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+const ranges = [
+  [13,19],
+  [21,29],
+  [31,39],
+  [41,49],
+  [51,59],
+  [61,69],
+  [71,79],
+  [81,89],
+  [91,99]
+];
+
+const rangeContainer = document.getElementById("ranges");
+
+ranges.forEach((r,index)=>{
+
+    const label=document.createElement("label");
+
+    label.innerHTML=`
+        <input
+        type="checkbox"
+        class="rangeCheck"
+        ${index<3?"checked":""}
+        >
+
+        ${r[0]}-${r[1]}
+    `;
+
+    rangeContainer.appendChild(label);
+
+});
+
+let num1;
+let num2;
+
+let total=0;
+let correct=0;
+let streak=0;
+
+let startTime;
+
+let wrongQueue=[];
+
+function rand(min,max){
+
+    return Math.floor(Math.random()*(max-min+1))+min;
+
+}
+
+function getSelectedRanges(){
+
+    let selected=[];
+
+    document.querySelectorAll(".rangeCheck").forEach((box,index)=>{
+
+        if(box.checked){
+
+            selected.push(ranges[index]);
+
+        }
+
+    });
+
+    return selected;
+
+}
+
+function generateQuestion(){
+
+    if(wrongQueue.length>0 && Math.random()<0.25){
+
+        const q=wrongQueue.shift();
+
+        num1=q.a;
+
+        num2=q.b;
+
+    }
+
+    else{
+
+        const selected=getSelectedRanges();
+
+        const r=selected[rand(0,selected.length-1)];
+
+        num1=rand(r[0],r[1]);
+
+        num2=rand(
+
+            Number(minMultiplier.value),
+
+            Number(maxMultiplier.value)
+
+        );
+
+    }
+
+    question.innerHTML=`${num1} × ${num2}`;
+
+    answer.value="";
+
+    answer.focus();
+
+    startTime=performance.now();
+
+}
+
+function startGame(){
+
+    total=0;
+
+    correct=0;
+
+    streak=0;
+
+    wrongQueue=[];
+
+    generateQuestion();
+
+    updateStats();
+
+}
+
+function updateStats(){
+
+    const acc = total===0 ? 0 : Math.round((correct/total)*100);
+
+    document.getElementById("accuracy").innerHTML =
+        "Accuracy " + acc + "%";
+
+    document.getElementById("streak").innerHTML =
+        "Streak " + streak;
+
+}
+
+answer.addEventListener("keydown",function(e){
+
+    if(e.key!=="Enter") return;
+
+    total++;
+
+    const elapsed = ((performance.now()-startTime)/1000).toFixed(2);
+
+    document.getElementById("time").innerHTML =
+        elapsed + " s";
+
+    const userAnswer = Number(answer.value);
+
+    if(userAnswer===num1*num2){
+
+        correct++;
+
+        streak++;
+
+    }
+
+    else{
+
+        streak=0;
+
+        wrongQueue.push({
+            a:num1,
+            b:num2
+        });
+
+        alert(
+            "❌ ผิด\n\nคำตอบคือ " + (num1*num2)
+        );
+
+    }
+
+    updateStats();
+
+    generateQuestion();
+
+});
+
+</script>
+
+</body>
+</html>
+
+  
